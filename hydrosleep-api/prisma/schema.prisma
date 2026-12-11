@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SleepStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+model User {
+  id                  String   @id @default(uuid()) @db.Uuid
+  name                String
+  email               String   @unique
+  passwordHash        String
+  weightKg            Float
+  sleepGoalMinMinutes Int      @default(420)
+  sleepGoalMaxMinutes Int      @default(540)
+  timezone            String   @default("America/Sao_Paulo")
+  createdAt           DateTime @default(now())
+
+  waterLogs     WaterLog[]
+  sleepSessions SleepSession[]
+  streak        UserStreak?
+  weeklyReports WeeklyReport[]
+}
+
+model WaterLog {
+  id       String   @id @default(uuid()) @db.Uuid
+  userId   String   @db.Uuid
+  amountMl Int
+  loggedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, loggedAt])
+}
+
+model SleepSession {
+  id           String      @id @default(uuid()) @db.Uuid
+  userId       String      @db.Uuid
+  startedAt    DateTime
+  endedAt      DateTime?
+  status       SleepStatus
+  qualityScore Int? // 1..5 (validado via Zod + CHECK em prisma/extra_constraints.sql)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([userId, endedAt])
+}
+
+// Datas "lastXGoalDate" guardam o DIA CIVIL local do usuário, gravado como
+// meia-noite UTC desse dia (ex.: 2026-12-06T00:00:00.000Z). Isso evita
+// ambiguidades de fuso na comparação de dias consecutivos.
+model UserStreak {
+  id                 String    @id @default(uuid()) @db.Uuid
+  userId             String    @unique @db.Uuid
+  currentWaterStreak Int       @default(0)
+  bestWaterStreak    Int       @default(0)
+  currentSleepStreak Int       @default(0)
+  bestSleepStreak    Int       @default(0)
+  lastWaterGoalDate  DateTime?
+  lastSleepGoalDate  DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// weekStart (inclusivo) e weekEnd (exclusivo) são instantes UTC que
+// correspondem à janela de 7 dias no fuso do usuário.
+model WeeklyReport {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @db.Uuid
+  weekStart        DateTime
+  weekEnd          DateTime
+  avgWaterMl       Int
+  avgSleepMinutes  Int
+  waterDiffPercent Float
+  sleepDiffPercent Float
+  createdAt        DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, weekStart]) // idempotência do cron
+  @@index([userId, weekStart])
+}
