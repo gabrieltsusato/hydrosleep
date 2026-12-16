@@ -5,8 +5,18 @@ export interface PublicUser {
   weightKg: number;
   timezone: string;
   sleepGoalMinMinutes: number;
-  sleepGoalMaxMinutes: number;
+  /** null = sem limite máximo de sono */
+  sleepGoalMaxMinutes: number | null;
   dailyWaterGoalMl: number;
+}
+
+export interface UpdateProfileInput {
+  name?: string;
+  weightKg?: number;
+  timezone?: string;
+  sleepGoalMinMinutes?: number;
+  /** null remove o limite máximo */
+  sleepGoalMaxMinutes?: number | null;
 }
 
 export interface AuthResponse {
@@ -27,6 +37,12 @@ export interface StreakPair {
   best: number;
 }
 
+export interface WaterLogDto {
+  id: string;
+  amountMl: number;
+  loggedAt: string;
+}
+
 export interface LastSleepSession {
   sessionId: string;
   startedAt: string;
@@ -39,17 +55,21 @@ export interface LastSleepSession {
 export interface DashboardToday {
   date: string;
   timezone: string;
+  /** true quando uma sessão aberta há mais de 16h foi descartada nesta chamada */
+  hadExpiredSession: boolean;
   water: {
     consumedMl: number;
     goalMl: number;
     percentComplete: number;
     goalReached: boolean;
+    todayLogs: WaterLogDto[];
   };
   sleep: {
     status: 'SLEEPING' | 'AWAKE';
-    goal: { minMinutes: number; maxMinutes: number };
+    goal: { minMinutes: number; maxMinutes: number | null };
     inProgress: { sessionId: string; startedAt: string; elapsedMinutes: number } | null;
     lastSession: LastSleepSession | null;
+    recentSessions: LastSleepSession[];
   };
   streaks: { water: StreakPair; sleep: StreakPair };
 }
@@ -67,14 +87,43 @@ export interface SleepSessionDto {
   id: string;
   startedAt: string;
   endedAt: string | null;
-  status: 'IN_PROGRESS' | 'COMPLETED';
+  status: 'IN_PROGRESS' | 'COMPLETED' | 'EXPIRED';
   qualityScore: number | null;
+}
+
+export interface StartSleepResponse {
+  session: SleepSessionDto;
+  hadExpiredSession: boolean;
 }
 
 export interface FinishSleepResponse {
   session: SleepSessionDto;
   durationMinutes: number;
   metGoal: boolean;
+  streak: StreakPair;
+}
+
+export interface ManualSleepInput {
+  startedAt: string;
+  endedAt: string;
+  qualityScore?: number;
+}
+
+export interface ManualSleepResponse extends FinishSleepResponse {
+  hadExpiredSession: boolean;
+}
+
+export interface DeleteWaterResponse {
+  deletedId: string;
+  totalTodayMl: number;
+  goalMl: number;
+  percentComplete: number;
+  goalReached: boolean;
+  streak: StreakPair;
+}
+
+export interface DeleteSleepResponse {
+  deletedId: string;
   streak: StreakPair;
 }
 

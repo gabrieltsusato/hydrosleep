@@ -16,6 +16,8 @@ interface AuthState {
   login: (email: string, password: string) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => void;
+  /** Sincroniza o perfil atualizado (ex.: após PATCH /me) com o estado e o storage. */
+  updateUser: (user: PublicUser) => void;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -50,7 +52,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, login, register, logout }), [user, login, register, logout]);
+  const updateUser = useCallback((u: PublicUser) => {
+    userStorage.set(u);
+    setUser(u);
+  }, []);
+
+  const value = useMemo(
+    () => ({ user, login, register, logout, updateUser }),
+    [user, login, register, logout, updateUser],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

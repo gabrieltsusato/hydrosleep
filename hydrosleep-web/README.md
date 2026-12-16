@@ -28,5 +28,5 @@ src/
   context/     AuthContext (sessão JWT)
   hooks/       useDashboard (otimista), useNow (cronômetro), useTheme
   components/  HydrationCard, SleepCard, CircularProgress, StarRating, DiffBadge, Layout...
-  pages/       AuthPage, DashboardPage, ReportsPage
+  pages/       AuthPage, DashboardPage, ReportsPage, ProfilePage (perfil e metas)
 ```

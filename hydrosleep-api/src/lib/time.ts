@@ -1,9 +1,13 @@
-import { DateTime } from 'luxon';
+import { DateTime, IANAZone } from 'luxon';
 
 export const DAY_MS = 86_400_000;
 
+/**
+ * Aceita apenas nomes IANA (ex.: America/Sao_Paulo, UTC). Rejeita formatos como "UTC+3",
+ * que o luxon aceita mas o PostgreSQL (AT TIME ZONE) interpretaria com sinal invertido.
+ */
 export function isValidTimezone(tz: string): boolean {
-  return DateTime.now().setZone(tz).isValid;
+  return IANAZone.isValidZone(tz);
 }
 
 /**

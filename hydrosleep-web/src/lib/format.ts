@@ -35,3 +35,19 @@ export function formatWeekRange(startIso: string, endIso: string): string {
   const end = new Date(new Date(endIso).getTime() - 60_000);
   return `${fmt.format(new Date(startIso))} – ${fmt.format(end)}`.replace(/\./g, '');
 }
+
+/** Data local no formato aceito por <input type="datetime-local"> (sem fuso). */
+export function toDateTimeLocal(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+export const formatShortDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+
+/** Converte "7,5" ou "7.5" em número; NaN se inválido. */
+export const parseDecimal = (raw: string) => Number(raw.trim().replace(',', '.'));
+
+/** Minutos -> horas para campo de formulário (ex.: 450 -> "7,5"). */
+export const minutesToHoursField = (min: number) =>
+  String(Math.round((min / 60) * 100) / 100).replace('.', ',');

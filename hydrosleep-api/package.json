@@ -12,7 +12,9 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "job:weekly": "tsx src/jobs/run-weekly-report.ts"
+    "job:weekly": "tsx src/jobs/run-weekly-report.ts",
+    "job:recompute-streaks": "tsx src/jobs/recompute-streaks.ts",
+    "test": "node --import tsx --test src/lib/*.test.ts"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.1",

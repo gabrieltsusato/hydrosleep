@@ -24,6 +24,10 @@ export default fp(async (app) => {
       });
     }
 
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+      return reply.code(404).send({ error: 'NOT_FOUND', message: 'Registro não encontrado' });
+    }
+
     const status = (error as { statusCode?: number }).statusCode;
     if (typeof status === 'number' && status >= 400 && status < 500) {
       return reply.code(status).send({

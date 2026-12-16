@@ -1,20 +1,18 @@
 import { z } from 'zod';
-import { isValidTimezone } from '../lib/time';
+import { nameField, sleepMaxField, sleepMinField, timezoneField, weightField } from './user.schema';
 
 export const registerBodySchema = z
   .object({
-    name: z.string().trim().min(2).max(100),
+    name: nameField,
     email: z.string().trim().toLowerCase().email(),
     password: z.string().min(8).max(72), // 72 bytes = limite do bcrypt
-    weightKg: z.number().min(20).max(400),
-    timezone: z
-      .string()
-      .default('America/Sao_Paulo')
-      .refine(isValidTimezone, 'Timezone IANA inválido'),
-    sleepGoalMinMinutes: z.number().int().min(60).max(1440).default(420),
-    sleepGoalMaxMinutes: z.number().int().min(60).max(1440).default(540),
+    weightKg: weightField,
+    timezone: timezoneField.default('America/Sao_Paulo'),
+    sleepGoalMinMinutes: sleepMinField.default(420),
+    /** Opcional: null (padrão) = sem limite máximo de sono. */
+    sleepGoalMaxMinutes: sleepMaxField.nullable().default(null),
   })
-  .refine((v) => v.sleepGoalMinMinutes < v.sleepGoalMaxMinutes, {
+  .refine((v) => v.sleepGoalMaxMinutes === null || v.sleepGoalMinMinutes < v.sleepGoalMaxMinutes, {
     message: 'sleepGoalMinMinutes deve ser menor que sleepGoalMaxMinutes',
     path: ['sleepGoalMinMinutes'],
   });
@@ -31,7 +29,7 @@ export const publicUserSchema = z.object({
   weightKg: z.number(),
   timezone: z.string(),
   sleepGoalMinMinutes: z.number(),
-  sleepGoalMaxMinutes: z.number(),
+  sleepGoalMaxMinutes: z.number().nullable(),
   dailyWaterGoalMl: z.number(),
 });
 

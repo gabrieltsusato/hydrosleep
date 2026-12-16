@@ -3,9 +3,9 @@ import bcrypt from 'bcrypt';
 import { z } from 'zod';
 import { env } from '../env';
 import { AppError } from '../errors';
+import { dailyWaterGoalMl } from '../lib/goals';
 import { prisma } from '../lib/prisma';
 import { registerBodySchema } from '../schemas/auth.schema';
-import { dailyWaterGoalMl } from './water.service';
 
 type RegisterInput = z.infer<typeof registerBodySchema>;
 

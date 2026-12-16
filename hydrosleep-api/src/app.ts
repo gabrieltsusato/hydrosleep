@@ -8,6 +8,7 @@ import cronPlugin from './plugins/cron';
 import errorHandlerPlugin from './plugins/error-handler';
 import { authRoutes } from './routes/auth.routes';
 import { dashboardRoutes } from './routes/dashboard.routes';
+import { meRoutes } from './routes/me.routes';
 import { reportRoutes } from './routes/report.routes';
 import { sleepRoutes } from './routes/sleep.routes';
 import { waterRoutes } from './routes/water.routes';
@@ -29,7 +30,7 @@ export async function buildApp() {
 
   await app.register(cors, {
     origin: env.CORS_ORIGIN.split(',').map((o) => o.trim()),
-    methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
@@ -39,6 +40,7 @@ export async function buildApp() {
   app.get('/health', async () => ({ status: 'ok' }));
 
   await app.register(authRoutes);
+  await app.register(meRoutes);
   await app.register(waterRoutes);
   await app.register(sleepRoutes);
   await app.register(dashboardRoutes);

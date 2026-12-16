@@ -1,10 +1,9 @@
 import type { Prisma } from '@prisma/client';
+import { AppError } from '../errors';
+import { dailyWaterGoalMl } from '../lib/goals';
 import { prisma } from '../lib/prisma';
 import { dayBounds, round1 } from '../lib/time';
-import { registerGoalHit } from './streak.service';
-
-/** Meta diária: peso (kg) * 35 ml. */
-export const dailyWaterGoalMl = (weightKg: number) => Math.round(weightKg * 35);
+import { effectiveStreak, lockUserStreak, recomputeStreaks } from './streak.service';
 
 export async function sumWaterBetween(
   client: Prisma.TransactionClient | typeof prisma,
@@ -29,17 +28,14 @@ export async function quickLogWater(userId: string, amountMl: number) {
   const goalMl = dailyWaterGoalMl(user.weightKg);
 
   return prisma.$transaction(async (tx) => {
+    // Serializa requisições do mesmo usuário: o total e "goalReachedNow" ficam consistentes.
+    await lockUserStreak(tx, userId);
+
     const log = await tx.waterLog.create({ data: { userId, amountMl, loggedAt: now } });
     const totalTodayMl = await sumWaterBetween(tx, userId, start, end);
+    const goalReachedNow = totalTodayMl >= goalMl && totalTodayMl - amountMl < goalMl;
 
-    // registerGoalHit é idempotente por dia: só "changed" na primeira vez que a meta é batida.
-    let goalReachedNow = false;
-    let streak = await tx.userStreak.findUnique({ where: { userId } });
-    if (totalTodayMl >= goalMl) {
-      const result = await registerGoalHit(tx, userId, 'water', dayStamp);
-      goalReachedNow = result.changed;
-      streak = result.streak;
-    }
+    const streakRow = await recomputeStreaks(tx, user, ['water']);
 
     return {
       log: { id: log.id, amountMl: log.amountMl, loggedAt: log.loggedAt.toISOString() },
@@ -47,10 +43,34 @@ export async function quickLogWater(userId: string, amountMl: number) {
       goalMl,
       percentComplete: percentOf(totalTodayMl, goalMl),
       goalReachedNow,
-      streak: {
-        current: streak?.currentWaterStreak ?? 0,
-        best: streak?.bestWaterStreak ?? 0,
-      },
+      streak: effectiveStreak(streakRow, 'water', dayStamp),
+    };
+  });
+}
+
+export async function deleteWaterLog(userId: string, logId: string) {
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  const { start, end, dayStamp } = dayBounds(new Date(), user.timezone);
+  const goalMl = dailyWaterGoalMl(user.weightKg);
+
+  return prisma.$transaction(async (tx) => {
+    await lockUserStreak(tx, userId);
+
+    const { count } = await tx.waterLog.deleteMany({ where: { id: logId, userId } });
+    if (count === 0) {
+      throw new AppError(404, 'WATER_LOG_NOT_FOUND', 'Registro de água não encontrado');
+    }
+
+    const totalTodayMl = await sumWaterBetween(tx, userId, start, end);
+    const streakRow = await recomputeStreaks(tx, user, ['water']);
+
+    return {
+      deletedId: logId,
+      totalTodayMl,
+      goalMl,
+      percentComplete: percentOf(totalTodayMl, goalMl),
+      goalReached: totalTodayMl >= goalMl,
+      streak: effectiveStreak(streakRow, 'water', dayStamp),
     };
   });
 }

@@ -6,7 +6,7 @@ export const reportRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/reports/weekly',
     {
-      preHandler: [app.authenticate],
+      onRequest: [app.authenticate],
       schema: { querystring: listReportsQuerySchema, response: { 200: listReportsResponseSchema } },
     },
     async (request) => ({

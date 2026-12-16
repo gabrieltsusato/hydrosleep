@@ -1,4 +1,4 @@
-import { AlertCircle, RefreshCw, X } from 'lucide-react';
+import { AlertCircle, MoonStar, RefreshCw, X } from 'lucide-react';
 import { HydrationCard } from '../components/HydrationCard';
 import { InstallPrompt } from '../components/InstallPrompt';
 import { SleepCard } from '../components/SleepCard';
@@ -62,14 +62,37 @@ export default function DashboardPage() {
         </div>
       )}
 
+      {d.expiredNotice && (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-2xl bg-amber-500/10 px-4 py-3 text-sm text-amber-500"
+        >
+          <MoonStar size={18} className="mt-0.5 shrink-0" aria-hidden />
+          <p className="flex-1">
+            Uma sessão de sono ficou aberta por mais de 16 horas e foi descartada, sem contar na sua
+            sequência. Se você dormiu, use <strong>Registrar sono manualmente</strong>.
+          </p>
+          <button type="button" onClick={d.dismissExpiredNotice} aria-label="Fechar aviso">
+            <X size={18} aria-hidden />
+          </button>
+        </div>
+      )}
+
       <div className="grid gap-4 md:grid-cols-2 md:items-start">
-        <HydrationCard water={d.data.water} streak={d.data.streaks.water} onAdd={d.addWater} />
+        <HydrationCard
+          water={d.data.water}
+          streak={d.data.streaks.water}
+          onAdd={d.addWater}
+          onRemove={d.removeWater}
+        />
         <SleepCard
           sleep={d.data.sleep}
           streak={d.data.streaks.sleep}
           busy={d.sleepBusy}
           onStart={d.startSleep}
           onFinish={d.finishSleep}
+          onManual={d.addManualSleep}
+          onDelete={d.removeSleep}
         />
       </div>
     </div>

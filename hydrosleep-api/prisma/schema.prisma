@@ -10,6 +10,7 @@ datasource db {
 enum SleepStatus {
   IN_PROGRESS
   COMPLETED
+  EXPIRED // sessão aberta por mais de 16h: descartada, não conta para streak nem relatórios
 }
 
 model User {
@@ -19,7 +20,7 @@ model User {
   passwordHash        String
   weightKg            Float
   sleepGoalMinMinutes Int      @default(420)
-  sleepGoalMaxMinutes Int      @default(540)
+  sleepGoalMaxMinutes Int? // null = sem limite máximo (meta batida com duração >= mínimo)
   timezone            String   @default("America/Sao_Paulo")
   createdAt           DateTime @default(now())
 

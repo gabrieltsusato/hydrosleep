@@ -1,8 +1,9 @@
-import { Moon, Sunrise } from 'lucide-react';
+import { Moon, PencilLine, Sunrise, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNow } from '../hooks/useNow';
-import { formatClock, formatDuration, formatTime } from '../lib/format';
-import type { DashboardToday, StreakPair } from '../lib/types';
+import { formatClock, formatDuration, formatShortDate, formatTime } from '../lib/format';
+import type { DashboardToday, LastSleepSession, ManualSleepInput, StreakPair } from '../lib/types';
+import { ManualSleepForm } from './ManualSleepForm';
 import { Spinner } from './Spinner';
 import { StarRating } from './StarRating';
 import { StreakStats } from './StreakStats';
@@ -13,6 +14,63 @@ interface Props {
   busy: boolean;
   onStart: () => Promise<void>;
   onFinish: (qualityScore?: number) => Promise<void>;
+  onManual: (input: ManualSleepInput) => Promise<string | null>;
+  onDelete: (sessionId: string) => Promise<void>;
+}
+
+const goalLabel = (goal: DashboardToday['sleep']['goal']) =>
+  goal.maxMinutes === null
+    ? `Meta: ao menos ${formatDuration(goal.minMinutes)}`
+    : `Meta ${formatDuration(goal.minMinutes)} – ${formatDuration(goal.maxMinutes)}`;
+
+/** Botão de excluir com confirmação em dois toques (exclusão de sono é mais difícil de refazer). */
+function DeleteSleepButton({
+  session,
+  busy,
+  onDelete,
+}: {
+  session: LastSleepSession;
+  busy: boolean;
+  onDelete: (sessionId: string) => Promise<void>;
+}) {
+  const [confirming, setConfirming] = useState(false);
+
+  if (confirming) {
+    return (
+      <span className="inline-flex items-center gap-1">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            setConfirming(false);
+            void onDelete(session.sessionId);
+          }}
+          className="rounded-xl bg-rose-500/15 px-2.5 py-2 text-xs font-semibold text-rose-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400"
+        >
+          Excluir
+        </button>
+        <button
+          type="button"
+          onClick={() => setConfirming(false)}
+          className="rounded-xl px-2.5 py-2 text-xs font-medium text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400"
+        >
+          Cancelar
+        </button>
+      </span>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => setConfirming(true)}
+      aria-label={`Excluir sono de ${formatShortDate(session.startedAt)}, ${formatDuration(session.durationMinutes)}`}
+      className="rounded-xl p-2 text-muted transition hover:bg-surface hover:text-rose-500 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400"
+    >
+      <Trash2 size={18} aria-hidden />
+    </button>
+  );
 }
 
 /** Cronômetro isolado: só ele re-renderiza a cada segundo. */
@@ -50,10 +108,12 @@ function SleepTimer({ startedAt, goalMinMinutes }: { startedAt: string; goalMinM
   );
 }
 
-export function SleepCard({ sleep, streak, busy, onStart, onFinish }: Props) {
+export function SleepCard({ sleep, streak, busy, onStart, onFinish, onManual, onDelete }: Props) {
   const [quality, setQuality] = useState<number | null>(null);
+  const [manualOpen, setManualOpen] = useState(false);
   const sleeping = sleep.status === 'SLEEPING' && sleep.inProgress;
   const { lastSession } = sleep;
+  const earlier = sleep.recentSessions.filter((r) => r.sessionId !== lastSession?.sessionId);
 
   const handleFinish = async () => {
     await onFinish(quality ?? undefined);
@@ -75,9 +135,7 @@ export function SleepCard({ sleep, streak, busy, onStart, onFinish }: Props) {
             Dormindo
           </span>
         ) : (
-          <span className="text-xs text-muted">
-            Meta {formatDuration(sleep.goal.minMinutes)} – {formatDuration(sleep.goal.maxMinutes)}
-          </span>
+          <span className="text-xs text-muted">{goalLabel(sleep.goal)}</span>
         )}
       </header>
 
@@ -114,7 +172,8 @@ export function SleepCard({ sleep, streak, busy, onStart, onFinish }: Props) {
                     {formatTime(lastSession.startedAt)} → {formatTime(lastSession.endedAt)}
                   </p>
                 </div>
-                <div className="space-y-1.5 text-right">
+                <div className="flex flex-col items-end gap-1.5 text-right">
+                  <DeleteSleepButton session={lastSession} busy={busy} onDelete={onDelete} />
                   <span
                     className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${
                       lastSession.metGoal
@@ -139,6 +198,28 @@ export function SleepCard({ sleep, streak, busy, onStart, onFinish }: Props) {
             </p>
           )}
 
+          {earlier.length > 0 && (
+            <div className="space-y-1.5">
+              <h3 className="text-sm font-semibold">Sonos anteriores</h3>
+              <ul className="space-y-1.5">
+                {earlier.map((r) => (
+                  <li
+                    key={r.sessionId}
+                    className="flex items-center justify-between gap-2 rounded-2xl bg-surface2 py-1.5 pl-4 pr-1.5"
+                  >
+                    <span className="text-sm">
+                      <span className="font-semibold tabular-nums">{formatDuration(r.durationMinutes)}</span>
+                      <span className="ml-2 text-muted tabular-nums">
+                        {formatShortDate(r.endedAt)} · {formatTime(r.startedAt)} → {formatTime(r.endedAt)}
+                      </span>
+                    </span>
+                    <DeleteSleepButton session={r} busy={busy} onDelete={onDelete} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <button
             type="button"
             onClick={onStart}
@@ -148,6 +229,28 @@ export function SleepCard({ sleep, streak, busy, onStart, onFinish }: Props) {
             {busy ? <Spinner /> : <Moon size={22} aria-hidden />}
             Fui Dormir
           </button>
+
+          {manualOpen ? (
+            <ManualSleepForm
+              busy={busy}
+              onCancel={() => setManualOpen(false)}
+              onSubmit={async (input) => {
+                const message = await onManual(input);
+                if (!message) setManualOpen(false);
+                return message;
+              }}
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setManualOpen(true)}
+              disabled={busy}
+              className="btn h-12 w-full border border-line bg-surface2 text-sm text-fg hover:bg-surface"
+            >
+              <PencilLine size={18} aria-hidden />
+              Registrar sono manualmente
+            </button>
+          )}
         </>
       )}
 

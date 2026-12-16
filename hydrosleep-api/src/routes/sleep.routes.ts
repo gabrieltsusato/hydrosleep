@@ -1,38 +1,50 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import {
+  deleteSleepResponseSchema,
   finishSleepBodySchema,
   finishSleepResponseSchema,
+  manualSleepBodySchema,
+  manualSleepResponseSchema,
+  sleepIdParamsSchema,
   startSleepResponseSchema,
 } from '../schemas/sleep.schema';
-import { finishSleep, startSleep } from '../services/sleep.service';
+import { createManualSleep, deleteSleep, finishSleep, startSleep } from '../services/sleep.service';
 
 export const sleepRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/sleep/start',
     {
-      preHandler: [app.authenticate],
+      onRequest: [app.authenticate],
       schema: { response: { 201: startSleepResponseSchema } },
     },
-    async (request, reply) => {
-      const s = await startSleep(request.user.sub);
-      return reply.code(201).send({
-        session: {
-          id: s.id,
-          startedAt: s.startedAt.toISOString(),
-          endedAt: null,
-          status: s.status,
-          qualityScore: s.qualityScore,
-        },
-      });
-    },
+    async (request, reply) => reply.code(201).send(await startSleep(request.user.sub)),
   );
 
   app.patch(
     '/sleep/finish',
     {
-      preHandler: [app.authenticate],
+      onRequest: [app.authenticate],
       schema: { body: finishSleepBodySchema, response: { 200: finishSleepResponseSchema } },
     },
     async (request) => finishSleep(request.user.sub, request.body?.qualityScore),
+  );
+
+  app.post(
+    '/sleep/manual',
+    {
+      onRequest: [app.authenticate],
+      schema: { body: manualSleepBodySchema, response: { 201: manualSleepResponseSchema } },
+    },
+    async (request, reply) =>
+      reply.code(201).send(await createManualSleep(request.user.sub, request.body)),
+  );
+
+  app.delete(
+    '/sleep/:id',
+    {
+      onRequest: [app.authenticate],
+      schema: { params: sleepIdParamsSchema, response: { 200: deleteSleepResponseSchema } },
+    },
+    async (request) => deleteSleep(request.user.sub, request.params.id),
   );
 };

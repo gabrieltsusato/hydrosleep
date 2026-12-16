@@ -1,5 +1,5 @@
-import { CheckCircle2, Droplets, Plus } from 'lucide-react';
-import { formatNumber } from '../lib/format';
+import { CheckCircle2, Droplets, Plus, Undo2 } from 'lucide-react';
+import { formatNumber, formatTime } from '../lib/format';
 import type { DashboardToday, StreakPair } from '../lib/types';
 import { CircularProgress } from './CircularProgress';
 import { StreakStats } from './StreakStats';
@@ -10,9 +10,10 @@ interface Props {
   water: DashboardToday['water'];
   streak: StreakPair;
   onAdd: (amountMl: number) => void;
+  onRemove: (id: string) => void;
 }
 
-export function HydrationCard({ water, streak, onAdd }: Props) {
+export function HydrationCard({ water, streak, onAdd, onRemove }: Props) {
   return (
     <section className="card space-y-5" aria-labelledby="hydration-title">
       <header className="flex items-center justify-between">
@@ -53,6 +54,38 @@ export function HydrationCard({ water, streak, onAdd }: Props) {
             <span className="text-[11px] font-medium opacity-80 sm:text-sm">ml</span>
           </button>
         ))}
+      </div>
+
+      <div className="space-y-2">
+        <h3 className="text-sm font-semibold">Registros de hoje</h3>
+        {water.todayLogs.length === 0 ? (
+          <p className="rounded-2xl bg-surface2 px-4 py-3 text-sm text-muted">
+            Toque em um dos botões acima para registrar o primeiro copo do dia.
+          </p>
+        ) : (
+          <ul className="max-h-52 space-y-1.5 overflow-y-auto pr-0.5">
+            {water.todayLogs.map((log) => (
+              <li
+                key={log.id}
+                className="flex items-center justify-between rounded-2xl bg-surface2 py-1.5 pl-4 pr-1.5"
+              >
+                <span className="text-sm">
+                  <span className="font-semibold tabular-nums">{formatNumber(log.amountMl)} ml</span>
+                  <span className="ml-2 text-muted tabular-nums">{formatTime(log.loggedAt)}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onRemove(log.id)}
+                  aria-label={`Desfazer ${log.amountMl} mililitros registrados às ${formatTime(log.loggedAt)}`}
+                  className="inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-medium text-muted transition hover:bg-surface hover:text-rose-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400"
+                >
+                  <Undo2 size={16} aria-hidden />
+                  Desfazer
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <StreakStats current={streak.current} best={streak.best} />

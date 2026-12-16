@@ -6,7 +6,7 @@ export const dashboardRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/dashboard/today',
     {
-      preHandler: [app.authenticate],
+      onRequest: [app.authenticate],
       schema: { response: { 200: todayDashboardResponseSchema } },
     },
     async (request) => getTodayDashboard(request.user.sub),

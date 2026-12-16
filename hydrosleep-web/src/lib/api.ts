@@ -3,10 +3,16 @@ import { tokenStorage } from './storage';
 import type {
   AuthResponse,
   DashboardToday,
+  DeleteSleepResponse,
+  DeleteWaterResponse,
   FinishSleepResponse,
+  ManualSleepInput,
+  ManualSleepResponse,
+  PublicUser,
   QuickWaterResponse,
   RegisterInput,
-  SleepSessionDto,
+  StartSleepResponse,
+  UpdateProfileInput,
   WeeklyReport,
 } from './types';
 
@@ -43,6 +49,11 @@ export const authApi = {
     api.post<AuthResponse>('/auth/login', { email, password }).then((r) => r.data),
 };
 
+export const meApi = {
+  get: () => api.get<PublicUser>('/me').then((r) => r.data),
+  update: (body: UpdateProfileInput) => api.patch<PublicUser>('/me', body).then((r) => r.data),
+};
+
 export const dashboardApi = {
   today: () => api.get<DashboardToday>('/dashboard/today').then((r) => r.data),
 };
@@ -50,14 +61,18 @@ export const dashboardApi = {
 export const waterApi = {
   quick: (amountMl: number) =>
     api.post<QuickWaterResponse>('/water/quick', { amountMl }).then((r) => r.data),
+  remove: (id: string) => api.delete<DeleteWaterResponse>(`/water/${id}`).then((r) => r.data),
 };
 
 export const sleepApi = {
-  start: () => api.post<{ session: SleepSessionDto }>('/sleep/start').then((r) => r.data),
+  start: () => api.post<StartSleepResponse>('/sleep/start').then((r) => r.data),
   finish: (qualityScore?: number) =>
     api
       .patch<FinishSleepResponse>('/sleep/finish', qualityScore ? { qualityScore } : {})
       .then((r) => r.data),
+  manual: (body: ManualSleepInput) =>
+    api.post<ManualSleepResponse>('/sleep/manual', body).then((r) => r.data),
+  remove: (id: string) => api.delete<DeleteSleepResponse>(`/sleep/${id}`).then((r) => r.data),
 };
 
 export const reportsApi = {

@@ -1,4 +1,4 @@
-import { BarChart3, Droplets, Home, LogOut, Moon, Sun } from 'lucide-react';
+import { BarChart3, Droplets, Home, LogOut, Moon, Sun, UserRound } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../hooks/useTheme';
@@ -31,6 +31,17 @@ export default function Layout() {
             >
               {theme === 'dark' ? <Sun size={20} aria-hidden /> : <Moon size={20} aria-hidden />}
             </button>
+            <NavLink
+              to="/profile"
+              aria-label="Perfil e metas"
+              className={({ isActive }) =>
+                `rounded-xl p-2.5 transition hover:bg-surface2 hover:text-fg ${
+                  isActive ? 'text-sky-400' : 'text-muted'
+                }`
+              }
+            >
+              <UserRound size={20} aria-hidden />
+            </NavLink>
             <button
               type="button"
               onClick={logout}
